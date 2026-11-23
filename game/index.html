@@ -1,27 +1,198 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Adaptive Fighter AI</title>
-<style>body{background:#111;color:#eee;font:15px system-ui,sans-serif;max-width:1000px;margin:20px auto;padding:0 12px}
-blockquote{background:#1c1c24;border-left:4px solid #4af;margin:12px 0;padding:8px 16px}label{display:block;margin:8px 0}
-button{padding:8px 18px;font-size:15px}canvas{width:100%;background:#0b0b12;border:1px solid #333}select,input{font-size:15px}</style></head>
-<body><h2>Adaptive Fighter AI</h2>
-<div id="setup">
-<blockquote><b>Adaptive Fighter AI: data notice</b>
-<p>We are two students at UPES building a fighting game for our Applied Machine Learning Lab. While you play, the game records <b>only game events</b>: which buttons you press and when, where the fighters are, health and meter.</p>
-<ul><li>We do <b>not</b> record your face, voice, screen, name, email, SAP ID or any other personal detail.</li>
-<li>You are given an anonymous ID (for example P07). Your name is not linked to it in any file we keep.</li>
-<li>The data is used only for this course project (training and testing models, and the project report). Summary charts and results may appear in the report. Individual matches will not be shown with your name.</li>
-<li>Playing is voluntary. You can stop at any time, and you can ask us to delete your data by giving us your anonymous ID.</li></ul>
-<p>Tick the box to confirm you have read this and agree to play.</p>
-<label><input type="checkbox" id="agree"> I agree</label></blockquote>
-<label>Player ID (given by the organiser) <input id="p1" placeholder="P07" size="6"></label>
-<label>Mode <select id="mode"><option value="human_vs_cpu">Human vs CPU</option><option value="human_vs_human">Human vs Human</option><option value="scripted_bot">Scripted bot vs CPU (ID BOT01, no consent needed)</option></select></label>
-<label id="p2row" style="display:none">Player 2 ID <input id="p2" placeholder="P08" size="6"></label>
-<label>Group <select id="group"><option value="student">student</option><option value="teacher">teacher</option></select></label>
-<label>Self-rated skill (optional) <select id="skill"><option value="">skip</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select> 1 = new, 5 = expert</label>
-<button id="go" disabled>Start</button></div>
-<div id="game"><canvas id="cv" width="1000" height="340"></canvas><p id="ctl"></p></div>
-<div id="result"><h3 id="who"></h3>
-<label id="styleRow">How would you describe your style? (optional) <select id="style"><option value="">skip</option><option>rusher</option><option>defensive</option><option>combo</option><option>counter</option><option>unsure</option></select></label>
-<button id="save">Save and play next match</button> <button id="done">Finish (next player)</button>
-<p>Your match file (M000x.csv) was downloaded automatically. Click Save to also download the updated matches.csv.</p></div>
-<script src="game.js"></script></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101218">
+  <meta name="description" content="Adaptive Fighter AI: a consent-first fighting game and applied machine learning project.">
+  <title>Adaptive Fighter AI | UPES Applied ML Lab</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101218;
+      --panel: #191d27;
+      --panel-raised: #202633;
+      --line: #303849;
+      --text: #f3f5fa;
+      --muted: #aab3c4;
+      --accent: #9af0d2;
+      --accent-strong: #65d8b2;
+      --warning: #f0c979;
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 28px 20px 48px;
+      background: radial-gradient(ellipse at 12% 0%, #202c38 0, transparent 38%), var(--bg);
+      color: var(--text);
+      font: 15px/1.6 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    button, input, select { font: inherit; }
+    button, input, select {
+      min-height: 44px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #11151d;
+      color: var(--text);
+    }
+    input, select { padding: 9px 12px; }
+    button {
+      padding: 10px 18px;
+      cursor: pointer;
+      font-weight: 700;
+      transition: transform 140ms ease, background 140ms ease, border-color 140ms ease;
+    }
+    button:hover:not(:disabled) { transform: translateY(-1px); border-color: var(--accent); }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 3px;
+    }
+    button:disabled { cursor: not-allowed; opacity: .48; }
+    .primary { border-color: var(--accent); background: var(--accent); color: #102019; }
+    .primary:hover:not(:disabled) { background: var(--accent-strong); }
+    .secondary { background: var(--panel-raised); }
+    .shell { width: min(100%, 1040px); margin: 0 auto; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 36px; }
+    .brand { display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 750; letter-spacing: .02em; }
+    .brand-mark {
+      display: grid;
+      width: 38px;
+      height: 38px;
+      place-items: center;
+      border: 1px solid #477969;
+      border-radius: 12px;
+      background: #1c3c34;
+      color: var(--accent);
+      font-size: 18px;
+    }
+    .top-tag { color: var(--muted); font-size: 13px; }
+    .hero { max-width: 720px; margin-bottom: 26px; }
+    .eyebrow { color: var(--accent); font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 8px 0 10px; font-size: clamp(32px, 6vw, 52px); line-height: 1.08; letter-spacing: -.045em; }
+    .hero p, .muted { color: var(--muted); }
+    .panel {
+      margin: 18px 0;
+      padding: clamp(18px, 4vw, 30px);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: linear-gradient(145deg, rgba(32,38,51,.96), rgba(24,28,37,.96));
+      box-shadow: 0 18px 55px rgba(0,0,0,.2);
+    }
+    .panel h2, .panel h3 { margin-top: 0; }
+    .section-heading { margin-bottom: 4px; font-size: 21px; }
+    .section-copy { margin-top: 0; color: var(--muted); }
+    .notice { border-left: 3px solid var(--accent); }
+    .notice ul { padding-left: 20px; color: #d3dae5; }
+    .notice li + li { margin-top: 6px; }
+    .consent-row { display: flex; align-items: flex-start; gap: 10px; margin-top: 18px; font-weight: 650; }
+    .consent-row input { width: 20px; min-height: 20px; margin-top: 3px; accent-color: var(--accent-strong); }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+    .field { display: grid; gap: 7px; color: #dce2ed; font-weight: 650; }
+    .field input, .field select { width: 100%; }
+    .field-hint { color: var(--muted); font-size: 12px; font-weight: 400; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+    .privacy-foot { margin: 18px 2px 0; color: var(--muted); font-size: 12px; }
+    #game, #result { display: none; }
+    .game-panel { padding: 12px; }
+    .game-topline { display: flex; justify-content: space-between; gap: 12px; padding: 8px 10px 14px; color: var(--muted); font-size: 13px; }
+    canvas { display: block; width: 100%; height: auto; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #0b0b12; }
+    #ctl { padding: 4px 10px 8px; color: var(--muted); font-size: 13px; }
+    .key { padding: 2px 7px; border: 1px solid #566073; border-radius: 5px; background: #11151d; color: var(--text); font: 12px ui-monospace, monospace; }
+    .result-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+    footer { padding-top: 22px; color: #838d9f; font-size: 12px; text-align: center; }
+    @media (max-width: 620px) {
+      body { padding: 18px 14px 32px; }
+      .topbar { margin-bottom: 26px; }
+      .top-tag { max-width: 130px; text-align: right; }
+      .form-grid { grid-template-columns: 1fr; gap: 14px; }
+      .panel { border-radius: 14px; }
+      .game-topline { flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">AF</span><span>ADAPTIVE FIGHTER AI</span></div>
+      <span class="top-tag">UPES · Applied Machine Learning Lab</span>
+    </header>
+
+    <section class="hero" aria-labelledby="page-title">
+      <div class="eyebrow">Game · Data · Machine learning</div>
+      <h1 id="page-title">Read the fight.<br>Learn the style.</h1>
+      <p>A small fighting game built to study action patterns, predict next moves, and explore bot detection. Your match data stays anonymous.</p>
+    </section>
+
+    <section id="setup" aria-labelledby="setup-title">
+      <div class="panel notice">
+        <h2 class="section-heading" id="setup-title">Before you play</h2>
+        <p>Adaptive Fighter AI records game events only: actions and timing, fighter positions, health, and meter.</p>
+        <ul>
+          <li>No names, faces, voice, email, student IDs, or other direct identifiers are collected.</li>
+          <li>Use the anonymous player ID provided by the organizer. It is not linked to your name.</li>
+          <li>Participation is voluntary. You can stop at any time and request deletion using your anonymous ID.</li>
+          <li>De-identified results may be summarized for this course project.</li>
+        </ul>
+        <label class="consent-row"><input type="checkbox" id="agree"><span>I have read this notice and agree to take part.</span></label>
+      </div>
+
+      <div class="panel">
+        <h2 class="section-heading">Set up a match</h2>
+        <p class="section-copy">Choose a mode and enter anonymous IDs. Skill and group are optional study metadata.</p>
+        <div class="form-grid">
+          <label class="field" for="p1">Player 1 ID
+            <input id="p1" placeholder="P07" autocomplete="off" aria-describedby="id-hint">
+            <span class="field-hint" id="id-hint">Use a participant ID such as P07, or BOT01-BOT04 for scripted-bot mode. Never enter a name.</span>
+          </label>
+          <label class="field" for="mode">Match mode
+            <select id="mode">
+              <option value="human_vs_cpu">Human vs CPU</option>
+              <option value="human_vs_human">Human vs Human</option>
+              <option value="scripted_bot">Scripted bot vs CPU</option>
+            </select>
+          </label>
+          <label class="field" id="p2row" for="p2" style="display:none">Player 2 ID
+            <input id="p2" placeholder="P08" autocomplete="off">
+          </label>
+          <label class="field" for="group">Group
+            <select id="group"><option value="student">Student</option><option value="teacher">Teacher</option></select>
+          </label>
+          <label class="field" for="skill">Self-rated skill <span class="field-hint">Optional · 1 = new, 5 = expert</span>
+            <select id="skill"><option value="">Prefer not to say</option><option value="1">1 · New</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5 · Expert</option></select>
+          </label>
+        </div>
+        <div class="actions"><button class="primary" id="go" disabled>Start match</button></div>
+      </div>
+      <p class="privacy-foot">Match logs download to this browser. The optional prediction service runs locally; no external service receives match data.</p>
+    </section>
+
+    <section id="game" aria-label="Match in progress">
+      <div class="panel game-panel">
+        <div class="game-topline"><strong>Match in progress</strong><span>Press <span class="key">Esc</span> to stop · interrupted matches are not saved</span></div>
+        <canvas id="cv" width="1000" height="340" aria-label="Fighting game arena"></canvas>
+        <p id="ctl"></p>
+      </div>
+    </section>
+
+    <section id="result" class="panel" aria-labelledby="result-title">
+      <div class="eyebrow">Match complete</div>
+      <h2 id="who" aria-live="polite"></h2>
+      <label class="field" id="styleRow" for="style">How would you describe your style? <span class="field-hint">Optional</span>
+        <select id="style"><option value="">Prefer not to say</option><option value="rusher">Rusher</option><option value="defensive">Defensive</option><option value="combo">Combo</option><option value="counter">Counter</option><option value="unsure">Unsure</option></select>
+      </label>
+      <div class="result-actions">
+        <button class="primary" id="save">Save summary &amp; play next</button>
+        <button class="secondary" id="done">Finish session</button>
+      </div>
+      <p class="privacy-foot">Your match CSV was downloaded. Save also downloads the updated match-summary CSV.</p>
+    </section>
+    <footer>Adaptive Fighter AI · Applied Machine Learning Lab</footer>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
