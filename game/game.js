@@ -92,6 +92,13 @@ if (typeof module !== 'undefined') module.exports = { newMatch, tick, matchCsv, 
 if (typeof document !== 'undefined') (() => {
   const $ = id => document.getElementById(id), cv = $('cv'), ctx = cv.getContext('2d');
   let acc = 0, last = 0, running = false, setup = {};
+  const hills = new Image();
+  let hillsLoaded = false;
+  hills.onload = () => { hillsLoaded = hills.naturalWidth > 0; };
+  hills.onerror = () => {
+    if (hills.src.endsWith('/hills.jpg')) hills.src = 'assets/hills.webp';
+  };
+  hills.src = 'assets/hills.jpg';
   const store = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
   const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
   const download = (name, text) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = name; a.click(); };
@@ -121,7 +128,15 @@ if (typeof document !== 'undefined') (() => {
     if (S.over) { running = false; finish(); } else requestAnimationFrame(loop);
   }
   function draw() {
-    ctx.clearRect(0, 0, 1000, 340); ctx.fillStyle = '#222'; ctx.fillRect(0, 300, 1000, 40);
+    ctx.clearRect(0, 0, 1000, 340);
+    if (hillsLoaded) {
+      ctx.drawImage(hills, 0, 0, 1000, 340);
+      ctx.fillStyle = 'rgba(34,34,34,0.72)';
+    } else {
+      ctx.fillStyle = '#0b0b12'; ctx.fillRect(0, 0, 1000, 340);
+      ctx.fillStyle = '#222';
+    }
+    ctx.fillRect(0, 300, 1000, 40);
     S.f.forEach((f, i) => {
       f.dx += (f.x - f.dx) * 0.35;
       ctx.fillStyle = f.ht ? '#fff' : i ? '#e55' : '#4af';
