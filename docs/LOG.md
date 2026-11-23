@@ -13,6 +13,11 @@ Format:
 
 ---
 
+## Day 14 (2026-11-24) - Project update
+- Done: added the supplied landscape image to the fight arena background
+- Blocked: original image source/licence confirmation remains TODO
+- Changing tomorrow: TODO (deadline is today)
+
 ## Day 13 (2026-11-24) - Project update
 - Done: redesigned the game setup/results UI and ML dashboard; added a factual project report and corrected project-status documentation
 - Blocked: real data and approved schema/contract definitions remain unavailable

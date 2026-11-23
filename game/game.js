@@ -100,12 +100,14 @@ if (typeof document !== 'undefined') (() => {
   const $ = id => document.getElementById(id), cv = $('cv'), ctx = cv.getContext('2d');
   let acc = 0, last = 0, running = false, setup = {};
   const hills = new Image();
-  let hillsLoaded = false;
+  const hillSources = ['assets/hills.png', 'assets/hills.jpg', 'assets/hills.webp'];
+  let hillsLoaded = false, hillSourceIndex = 0;
   hills.onload = () => { hillsLoaded = hills.naturalWidth > 0; };
   hills.onerror = () => {
-    if (hills.src.endsWith('/hills.jpg')) hills.src = 'assets/hills.webp';
+    hillsLoaded = false;
+    if (hillSourceIndex + 1 < hillSources.length) hills.src = hillSources[++hillSourceIndex];
   };
-  hills.src = 'assets/hills.jpg';
+  hills.src = hillSources[hillSourceIndex];
   const store = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
   const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
   const download = (name, text) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = name; a.click(); };
