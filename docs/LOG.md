@@ -13,6 +13,11 @@ Format:
 
 ---
 
+## Day TODO (2026-11-24) - Apoorv
+- Done: completed ML pipeline, dashboard, background fallback, and validated sample/headless logs
+- Blocked: no real logs; SCHEMA/CONTRACT contents are unavailable; model feature details remain TODO
+- Changing tomorrow: TODO (deadline is today)
+
 ## Day 8 (2026-11-17) - Apoorv
 - Done: sample logs in `data/sample/` (CPU vs CPU, same format as real logs), `docs/SESSION_PLAN.md`, bot mode (headless tested only); SCHEMA section 8 bot exemption proposed (PR, needs Kanav approval); first raw data to Kanav by the night of Nov 20
 - Blocked: Kanav has not yet confirmed his fork and `b/ml`; collaborator invite did not work, so he forks and opens PRs to `main`
