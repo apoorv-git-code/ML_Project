@@ -1,0 +1,21 @@
+{
+  "data_directory": "data\\sample",
+  "total_match_count": 3,
+  "match_count": 3,
+  "excluded_short_match_count": 0,
+  "player_count_excluding_shared_cpu": 1,
+  "modules": {
+    "style_classifier": {
+      "status": "not_evaluated",
+      "reason": "need at least 4 distinct player IDs for a player-held-out split; found 1"
+    },
+    "next_move_predictor": {
+      "status": "not_evaluated",
+      "reason": "need at least 4 distinct player IDs for a player-held-out split; found 1"
+    },
+    "bot_detector": {
+      "status": "not_evaluated",
+      "reason": "no labeled human or scripted-bot rows with reaction_ms"
+    }
+  }
+}
