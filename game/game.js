@@ -9,6 +9,8 @@ const KEYS = [
   { ArrowLeft:'MOVE_LEFT', ArrowRight:'MOVE_RIGHT', ArrowUp:'JUMP', ArrowDown:'BLOCK', Comma:'PUNCH', Period:'KICK', Slash:'GRAB' }];
 const inp = [{ held: new Set(), tap: new Set() }, { held: new Set(), tap: new Set() }];
 let S = null;
+let cpuPrediction = null;
+let cpuPredictionRequest = null;
 
 function fighter(id, human, x, pi, bot) {
   return { id, human, pi, bot: !!bot, n: 0, x, dx: x, y: 0, hp: 100, meter: 0, act: 'IDLE', cact: '', commit: 0, air: 0, hl: 0, ht: 0, pend: null, rt: '' };
@@ -25,6 +27,11 @@ function humanAct(pi) {
 }
 // Rule-based CPU. Hook for the ML predictor goes here later (CONTRACT section 2); the game must never wait for it.
 function cpuAct(f, g) {
+  if (cpuPrediction && ['PUNCH', 'KICK', 'GRAB', 'BLOCK', 'JUMP'].includes(cpuPrediction)) {
+    const predicted = cpuPrediction;
+    cpuPrediction = null;
+    return predicted;
+  }
   const d = Math.abs(f.x - g.x), r = Math.random(), toward = g.x < f.x ? 'MOVE_LEFT' : 'MOVE_RIGHT', away = g.x < f.x ? 'MOVE_RIGHT' : 'MOVE_LEFT';
   if (ATK[g.act] && d < 130 && r < 0.5) return r < 0.35 ? 'BLOCK' : 'JUMP';
   const q = Math.random();
@@ -123,9 +130,31 @@ if (typeof document !== 'undefined') (() => {
   function loop(now) {
     if (!running) return;
     acc += Math.min(now - last, 500); last = now;
+    if (!cpuPredictionRequest && S && S.tick % 10 === 0) requestCpuPrediction();
     while (acc >= TICK && !S.over) { tick(); acc -= TICK; }
     draw();
     if (S.over) { running = false; finish(); } else requestAnimationFrame(loop);
+  }
+  function requestCpuPrediction() {
+    if (!S) return;
+    const cpu = S.f.find(f => !f.human);
+    if (!cpu) return;
+    const history = S.rows.length
+      ? S.rows.slice(-40).map(row => row.split(',')).filter(values => values[2] === cpu.id).map(values => values[6]).filter(action => action)
+      : [];
+    cpuPredictionRequest = fetch('http://127.0.0.1:8000/predict/next-action', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ history, player_id: cpu.id })
+    }).then(response => {
+      if (!response.ok) throw new Error('prediction unavailable');
+      return response.json();
+    }).then(data => {
+      if (data && ACTIONS_SAFE(data.action)) cpuPrediction = data.action;
+    }).catch(() => { cpuPrediction = null; }).finally(() => { cpuPredictionRequest = null; });
+  }
+  function ACTIONS_SAFE(action) {
+    return ['PUNCH', 'KICK', 'GRAB', 'BLOCK', 'JUMP', 'MOVE_LEFT', 'MOVE_RIGHT', 'IDLE'].includes(action);
   }
   function draw() {
     ctx.clearRect(0, 0, 1000, 340);
