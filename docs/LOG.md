@@ -13,6 +13,11 @@ Format:
 
 ---
 
+## Day 13 (2026-11-24) - Project update
+- Done: redesigned the game setup/results UI and ML dashboard; added a factual project report and corrected project-status documentation
+- Blocked: real data and approved schema/contract definitions remain unavailable
+- Changing tomorrow: TODO (deadline is today)
+
 ## Day 12 (2026-11-24) - Apoorv
 - Done: added a local FastAPI prediction server and browser CPU fallback hook
 - Blocked: trained model files and real player logs are not yet available

@@ -1,26 +1,18 @@
 # Adaptive Fighter AI
 
-A small 2D fighting game that generates its own gameplay data, plus machine learning models that learn how people play. The models classify player style, predict the next move, and detect bots or macros. Built for the **Applied Machine Learning Lab** (UPES).
+A consent-first browser fighting game and applied machine-learning prototype for the UPES Applied Machine Learning Lab. The project collects anonymous match events and provides a pipeline for player-style clustering, next-action prediction, and scripted-bot detection.
+
+> **Evaluation status:** the committed sample contains three match logs but only one non-CPU player ID. It is not enough for a player-held-out evaluation, so the saved metrics correctly report the models as **not evaluated**. No real match files are currently included. See the [project report](report/PROJECT_REPORT.md) for limitations and next steps.
 
 ## What it does
 
-| Module | Task | Baseline | Main model | Metrics |
-|---|---|---|---|---|
-| Style classifier | Classification / clustering | K-Means | Random Forest | Confusion matrix, silhouette score |
-| Next-move predictor | Sequence prediction | Markov chain | XGBoost on a last-N window | Top-1 and top-3 accuracy |
-| Bot detector | Anomaly detection | Z-score on reaction time | Isolation Forest | Precision, recall on scripted bots |
-| *(Stretch)* Win probability and adaptive difficulty | Classification | Logistic regression | Gradient boosting | ROC-AUC, calibration |
+| Module | Baseline | Follow-up | Current evaluation |
+|---|---|---|---|
+| Style profiles | K-Means on action-frequency profiles | Random Forest trained on cluster pseudo-labels | Agreement and silhouette; not accuracy against human style labels |
+| Next-action predictor | Majority and Markov baselines | XGBoost using the previous 10 ticks | Player-held-out top-1 and top-3 accuracy |
+| Bot detector | Reaction-time z-score | Isolation Forest fit on human rows | Player-held-out precision and recall |
 
-All results are evaluated with a **split by player**, so models are tested on people they have never seen.
-
-## Team
-
-| Role | Person | Owns |
-|---|---|---|
-| Person A: Game and data engineering | Apoorv Mishra | `game/`, data collection, CPU demo, dashboard |
-| Person B: ML lead | Kanav | `ml/`, pipeline, models, evaluation |
-
-Both of us write the report and prepare the viva for the whole project.
+Every evaluation split is grouped by player ID, never by row. Feature definitions still need confirmation against the project schema and contract before results should be treated as final.
 
 ## Repository structure
 
@@ -33,12 +25,13 @@ ML_Project/
 │   ├── CONTRACT.md    # predict_next_action(history) -> action, file formats
 │   ├── CONSENT.md     # consent note and anonymization rules
 │   └── LOG.md         # daily sync notes (done / blocked / changing)
-├── game/              # Person A: game and event logging
+├── game/              # browser game and event logging
 ├── data/
 │   ├── sample/        # small fake sample, safe to commit
 │   └── raw/           # real player logs, NOT committed
-├── ml/                # Person B: pipeline, models, notebooks
-├── report/
+├── ml/                # pipeline, results, prediction API
+├── dashboard/         # Streamlit analytics
+├── report/            # project report and limitations
 ├── requirements.txt
 └── .gitignore
 ```
@@ -48,12 +41,18 @@ ML_Project/
 ```bash
 git clone https://github.com/apoorv-git-code/ML_Project.git
 cd ML_Project
-python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
 ```
 
-Run the game (once built):
+On Windows PowerShell, create and activate a virtual environment, then install
+the project dependencies:
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+```
+
+Run the game:
 
 ```bash
 python -m http.server 8080 --directory game
@@ -75,8 +74,19 @@ python -m uvicorn ml.server:app --reload --port 8000
 ```
 
 The server provides `GET /health` and POST endpoints for next-action, style and bot
-predictions. It uses baselines while real trained models are unavailable; the game
+predictions. They are baseline implementations, not loaded trained models. The game
 continues with rule-based CPU behavior if the server is down.
+
+Run the dashboard:
+
+```bash
+python -m streamlit run dashboard/app.py
+```
+
+The dashboard reads `data/raw/` when it contains match logs and otherwise falls
+back to `data/sample/`. It applies the 20-second minimum to non-bot matches and
+keeps scripted-bot sessions exempt. `data/raw/` is ignored by Git and must stay
+private.
 
 ## Shared contract
 
@@ -87,13 +97,9 @@ Two things must not change without a pull request that the other person reviews:
 
 ## Git workflow
 
-- `main` always works and is updated only through pull requests.
-- Person A works on `a/...` branches in this repo. Person B forks this repo, works on `b/...` branches in the fork (for example `b/ml`, `b/style-classifier`) and opens pull requests to `main` here.
-- Person B keeps the fork current with `git remote add upstream https://github.com/apoorv-git-code/ML_Project.git`, then `git fetch upstream` and merge `upstream/main` into the branch.
-- Each morning: pull the latest `main` (Person B: from `upstream`), then merge it into your branch.
-- Merge to `main` every 2 to 3 days. Tag milestones: `v0-schema`, `v1-data`, `v2-models`.
-- Commit prefixes: `game:`, `ml:`, `docs:`, `data:`.
-- Add a short entry to `docs/LOG.md` each evening.
+- Work on topic branches and update `main` only through pull requests.
+- Use commit prefixes that describe the area: `game:`, `ml:`, `docs:`, or `data:`.
+- Add a short entry to `docs/LOG.md` when project work is completed.
 
 ## Data and privacy
 
@@ -116,16 +122,17 @@ Two things must not change without a pull request that the other person reviews:
 | 18-19 | Report, dashboard |
 | 20 | Viva prep and buffer |
 
-## Status
+## Current status
 
-- [ ] Schema and contract agreed
-- [ ] Game logging clean
-- [ ] Data collected
-- [ ] Style classifier
-- [ ] Next-move predictor
-- [ ] Bot detector
-- [ ] CPU demo
-- [ ] Report and viva prep
+- Game, consent notice, event logger, and sample-log validator are implemented.
+- Pipeline and dashboard run locally; model evaluation is blocked by insufficient
+  distinct participant IDs.
+- The prediction API and CPU fallback are demo baselines; no trained model is
+  loaded into the live game.
+- Real match data is not committed. Collect it only with consent and keep it out
+  of this public repository.
+- See [report/PROJECT_REPORT.md](report/PROJECT_REPORT.md) for the current results
+  and remaining work.
 
 ## Course
 
