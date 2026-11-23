@@ -68,6 +68,16 @@ Run the ML pipeline on the sample data:
 python ml/run_pipeline.py --data data/sample
 ```
 
+Run the optional local prediction server:
+
+```bash
+python -m uvicorn ml.server:app --reload --port 8000
+```
+
+The server provides `GET /health` and POST endpoints for next-action, style and bot
+predictions. It uses baselines while real trained models are unavailable; the game
+continues with rule-based CPU behavior if the server is down.
+
 ## Shared contract
 
 Two things must not change without a pull request that the other person reviews:

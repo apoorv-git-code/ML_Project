@@ -13,6 +13,11 @@ Format:
 
 ---
 
+## Day 12 (2026-11-24) - Apoorv
+- Done: added a local FastAPI prediction server and browser CPU fallback hook
+- Blocked: trained model files and real player logs are not yet available
+- Changing tomorrow: TODO (deadline is today)
+
 ## Day TODO (2026-11-24) - Apoorv
 - Done: completed ML pipeline, dashboard, background fallback, and validated sample/headless logs
 - Blocked: no real logs; SCHEMA/CONTRACT contents are unavailable; model feature details remain TODO
